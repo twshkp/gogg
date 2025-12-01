@@ -255,6 +255,11 @@ func DownloadGameFiles(
 		if q := strings.IndexByte(fileName, '?'); q >= 0 {
 			fileName = fileName[:q]
 		}
+		// Security: Prevent path traversal attacks by ensuring fileName contains no path separators
+		fileName = filepath.Base(filepath.Clean(fileName))
+		if fileName == "." || fileName == ".." || fileName == "/" || fileName == "" {
+			return fmt.Errorf("invalid filename after sanitization: %q", task.fileName)
+		}
 
 		subDir := task.subDir
 		if task.flatten {

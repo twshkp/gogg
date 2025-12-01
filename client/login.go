@@ -17,7 +17,18 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-var GOGLoginURL = "https://auth.gog.com/auth?client_id=46899977096215655" +
+// OAuth2 Client Credentials
+// These are GOG.com's official public OAuth2 client credentials used by their desktop clients
+// (e.g., GOG Galaxy). As per OAuth2 specification for native applications, these credentials
+// are considered "public" and are embedded in all desktop clients that integrate with GOG.
+// They are not considered secret and are widely known in the community.
+// See: https://datatracker.ietf.org/doc/html/rfc8252#section-8.5
+const (
+	gogClientID     = "46899977096215655"
+	gogClientSecret = "9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9"
+)
+
+var GOGLoginURL = "https://auth.gog.com/auth?client_id=" + gogClientID +
 	"&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient" +
 	"&response_type=code&layout=client2"
 
@@ -29,8 +40,8 @@ type GogClient struct {
 // Deprecated: prefer PerformTokenRefreshCtx for new code.
 func (c *GogClient) PerformTokenRefresh(refreshToken string) (accessToken string, newRefreshToken string, expiresIn int64, err error) {
 	query := url.Values{
-		"client_id":     {"46899977096215655"},
-		"client_secret": {"9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9"},
+		"client_id":     {gogClientID},
+		"client_secret": {gogClientSecret},
 		"grant_type":    {"refresh_token"},
 		"refresh_token": {refreshToken},
 	}
@@ -117,9 +128,9 @@ func (c *GogClient) Login(loginURL string, username string, password string, hea
 		return fmt.Errorf("failed to exchange authorization code for token: %w", err)
 	}
 
-	log.Info().Msgf("Access token: %s", token[:10])
-	log.Info().Msgf("Refresh token: %s", refreshToken[:10])
-	log.Info().Msgf("Expires at: %s", expiresAt)
+	// Security: Only log token info in debug mode to avoid credential leakage
+	log.Debug().Msg("Successfully obtained OAuth tokens")
+	log.Debug().Msgf("Token expires at: %s", expiresAt)
 
 	return db.UpsertTokenRecord(&db.Token{AccessToken: token, RefreshToken: refreshToken, ExpiresAt: expiresAt})
 }
@@ -210,8 +221,8 @@ func extractAuthCode(authURL string) (string, error) {
 
 func (c *GogClient) exchangeCodeForToken(code string) (string, string, string, error) {
 	query := url.Values{
-		"client_id":     {"46899977096215655"},
-		"client_secret": {"9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9"},
+		"client_id":     {gogClientID},
+		"client_secret": {gogClientSecret},
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
 		"redirect_uri":  {"https://embed.gog.com/on_login_success?origin=client"},
